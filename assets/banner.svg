@@ -1,0 +1,15 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141414"/>
+      <stop offset="100%" stop-color="#1f1a1a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="360" fill="url(#bg)"/>
+  <rect x="48" y="48" width="1104" height="264" rx="18" fill="none" stroke="#c0392b" stroke-width="2" opacity="0.8"/>
+  <text x="90" y="165" font-family="Consolas, 'Courier New', monospace" font-size="96" font-weight="700" fill="#f5f2ee">argmini</text>
+  <text x="92" y="225" font-family="Consolas, 'Courier New', monospace" font-size="34" fill="#d8b0ab">tiny CLI arg parser for Blood</text>
+  <text x="92" y="280" font-family="Consolas, 'Courier New', monospace" font-size="22" fill="#9a8f8d">--key value  ·  --key=value  ·  --flag  ·  positional  ·  --</text>
+  <circle cx="1030" cy="180" r="72" fill="none" stroke="#c0392b" stroke-width="3"/>
+  <path d="M994 180 L1022 208 L1070 150" fill="none" stroke="#f5f2ee" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

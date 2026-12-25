@@ -1,0 +1,74 @@
+﻿namespace argmini
+
+pub struct Parsed {
+    pub pos: Vec<str>
+    pub flags: std.Map<str, str>
+    pub opts: std.Set<str>
+}
+
+pub fn parse(args: [str]) -> Parsed {
+    let pos: Vec<str> = []
+    let flags = Map.new<str, str>()
+    let opts = Set.new<str>()
+    let i: u64 = 0
+    while i < args.len() {
+        let a = args[i]
+        if a == "--" {
+            let j = i + 1
+            while j < args.len() {
+                pos.push(args[j].clone())
+                j += 1
+            }
+            i = args.len()
+        } else if a.starts_with("--") {
+            let eq = a.find("=") catch { NotFound { .. } => a.len() }
+            if eq < a.len() {
+                let key = a[2..eq]
+                let val = a[(eq + 1)..a.len()]
+                flags.insert(key.clone(), val.clone())
+                i += 1
+            } else {
+                let key = a[2..a.len()]
+                if i + 1 < args.len() && !args[i + 1].starts_with("-") {
+                    flags.insert(key.clone(), args[i + 1].clone())
+                    i += 2
+                } else {
+                    opts.insert(key.clone())
+                    i += 1
+                }
+            }
+        } else {
+            pos.push(a.clone())
+            i += 1
+        }
+    }
+    Parsed { pos: pos, flags: flags, opts: opts }
+}
+
+pub fn has(p: Parsed, name: str) -> bool {
+    if p.opts.contains(name) { return true }
+    p.flags.contains(name)
+}
+
+pub fn get(p: Parsed, name: str) -> Option<str> {
+    p.flags.lookup(name)
+}
+
+test "parse flags and pos" {
+    let args: Vec<str> = ["file.txt", "--name", "Zinzi", "--verbose"]
+    let p = parse(args.view_of())
+    assert has(p, "verbose")
+    let name = get(p, "name") ?? ""
+    assert name == "Zinzi"
+    assert p.pos.len() == 1
+    assert p.pos[0] == "file.txt"
+}
+
+test "parse --key=value" {
+    let args: Vec<str> = ["--count=3", "hello"]
+    let p = parse(args.view_of())
+    let count = get(p, "count") ?? ""
+    assert count == "3"
+    assert p.pos[0] == "hello"
+}
+
