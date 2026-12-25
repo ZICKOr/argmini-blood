@@ -2,6 +2,8 @@
 
 ![argmini banner](assets/banner.svg)
 
+[English](README.md) | [العربية](README.ar.md)
+
 Tiny, predictable CLI argument parser for **Blood** (`.blood`) libraries/apps.
 
 ## Why it helps Blood developers
