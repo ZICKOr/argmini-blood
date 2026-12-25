@@ -6,7 +6,45 @@ pub struct Parsed {
     pub opts: std.Set<str>
 }
 
+fn wants_value(keys: [str], key: str) -> bool {
+    let i: u64 = 0
+    while i < keys.len() {
+        if keys[i] == key { return true }
+        i += 1
+    }
+    false
+}
+
+fn take_value(a: str) -> Option<str> {
+    let eq = a.find("=") catch { NotFound { .. } => a.len() }
+    if eq < a.len() {
+        return .Some(a[(eq + 1)..a.len()].clone())
+    }
+    .None
+}
+
+fn key_part(a: str) -> str {
+    let eq = a.find("=") catch { NotFound { .. } => a.len() }
+    a[0..eq].clone()
+}
+
+fn next_is_value(args: [str], i: u64) -> bool {
+    if i + 1 >= args.len() { return false }
+    let n = args[i + 1]
+    if n == "-" { return true }
+    !n.starts_with("-")
+}
+
+/// Parse flags with no value options. `--key` is a boolean flag,
+/// `--key=value` is a value flag, and other tokens are positional.
 pub fn parse(args: [str]) -> Parsed {
+    parse_with_values(args, [])
+}
+
+/// Parse args where names in `value_keys` take the next token as their value
+/// (`--name Zinzi`, `-n Zinzi`) or accept `--name=Zinzi`.
+/// All other `--flag` / `-f` tokens are boolean flags.
+pub fn parse_with_values(args: [str], value_keys: [str]) -> Parsed {
     let pos: Vec<str> = []
     let flags = Map.new<str, str>()
     let opts = Set.new<str>()
@@ -20,22 +58,39 @@ pub fn parse(args: [str]) -> Parsed {
                 j += 1
             }
             i = args.len()
-        } else if a.starts_with("--") {
-            let eq = a.find("=") catch { NotFound { .. } => a.len() }
-            if eq < a.len() {
-                let key = a[2..eq]
-                let val = a[(eq + 1)..a.len()]
-                flags.insert(key.clone(), val.clone())
-                i += 1
-            } else {
-                let key = a[2..a.len()]
-                if i + 1 < args.len() && !args[i + 1].starts_with("-") {
-                    flags.insert(key.clone(), args[i + 1].clone())
-                    i += 2
+        } else if a.starts_with("--") && a.len() > 2 {
+            let body = a[2..a.len()]
+            let key = key_part(body)
+            let val = take_value(body)
+            if val is .Some(v) {
+                if key.len() > 0 {
+                    flags.insert(key.clone(), v.clone())
+                    i += 1
                 } else {
-                    opts.insert(key.clone())
+                    pos.push(a.clone())
                     i += 1
                 }
+            } else if wants_value(value_keys, key) && next_is_value(args, i) {
+                flags.insert(key.clone(), args[i + 1].clone())
+                i += 2
+            } else if wants_value(value_keys, key) {
+                opts.insert(key.clone())
+                i += 1
+            } else {
+                opts.insert(key.clone())
+                i += 1
+            }
+        } else if a.starts_with("-") && a.len() == 2 && a != "-" {
+            let key = a[1..a.len()]
+            if wants_value(value_keys, key) && next_is_value(args, i) {
+                flags.insert(key.clone(), args[i + 1].clone())
+                i += 2
+            } else if wants_value(value_keys, key) {
+                opts.insert(key.clone())
+                i += 1
+            } else {
+                opts.insert(key.clone())
+                i += 1
             }
         } else {
             pos.push(a.clone())
@@ -54,9 +109,17 @@ pub fn get(p: Parsed, name: str) -> Option<str> {
     p.flags.lookup(name)
 }
 
-test "parse flags and pos" {
-    let args: Vec<str> = ["file.txt", "--name", "Zinzi", "--verbose"]
+test "parse bool flags and positionals" {
+    let args: Vec<str> = ["--verbose", "file.txt"]
     let p = parse(args.view_of())
+    assert has(p, "verbose")
+    assert p.pos.len() == 1
+    assert p.pos[0] == "file.txt"
+}
+
+test "parse value options and positionals" {
+    let args: Vec<str> = ["file.txt", "--name", "Zinzi", "--verbose"]
+    let p = parse_with_values(args.view_of(), ["name"])
     assert has(p, "verbose")
     let name = get(p, "name") ?? ""
     assert name == "Zinzi"
@@ -70,5 +133,31 @@ test "parse --key=value" {
     let count = get(p, "count") ?? ""
     assert count == "3"
     assert p.pos[0] == "hello"
+}
+
+test "parse short flags" {
+    let args: Vec<str> = ["-n", "Zinzi", "-v", "file.txt"]
+    let p = parse_with_values(args.view_of(), ["n"])
+    assert has(p, "v")
+    let name = get(p, "n") ?? ""
+    assert name == "Zinzi"
+    assert p.pos[0] == "file.txt"
+}
+
+test "parse terminator" {
+    let args: Vec<str> = ["--verbose", "--", "--not-a-flag", "x"]
+    let p = parse(args.view_of())
+    assert has(p, "verbose")
+    assert p.pos.len() == 2
+    assert p.pos[0] == "--not-a-flag"
+    assert p.pos[1] == "x"
+}
+
+test "missing value is recorded as opt" {
+    let args: Vec<str> = ["--name", "--verbose"]
+    let p = parse_with_values(args.view_of(), ["name"])
+    assert has(p, "name")
+    assert has(p, "verbose")
+    assert get(p, "name") is .None
 }
 
