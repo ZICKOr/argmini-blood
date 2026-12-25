@@ -14,6 +14,31 @@ Blood gives `std.os.args()` (raw `Vec<str>`), but no built-in argument parser. `
 - Works with `std.os.args()` (`args.view_of()`)
 - Supports `--flag`, `-f`, `--key=value`, declared `--key value` / `-k value`, positional args, and `--`
 
+## Install
+
+From your Blood project folder:
+
+```sh
+blood pkg add github:ZICKOr/argmini-blood@v0.2.0 --name argmini
+blood pkg lock
+```
+
+Then use it as `argmini.parse(...)`. The `--name argmini` flag is needed because the repository name contains a hyphen.
+
+Or add it manually to `package.blood`:
+
+```blood
+deps: [
+    Dep {
+        name: "argmini"
+        source: .Git {
+            url: "https://github.com/ZICKOr/argmini-blood.git"
+            tag: "v0.2.0"
+        }
+    }
+]
+```
+
 ## Two parsers
 
 ### 1. `parse(args)` — boolean flags + `--key=value`

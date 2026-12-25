@@ -14,6 +14,31 @@
 - يعمل مع مخرجات `std.os.args()` (`args.view_of()`)
 - يدعم `--flag` و`-f` و`--key=value` و`--key value` / `-k value` المعلنة، والوسائط الموضعية، و`--`
 
+## التثبيت
+
+من مجلد مشروع Blood لديك:
+
+```sh
+blood pkg add github:ZICKOr/argmini-blood@v0.2.0 --name argmini
+blood pkg lock
+```
+
+ثم استخدمه عبر `argmini.parse(...)`. الخيار `--name argmini` مطلوب لأن اسم المستودع يحتوي على شرطة.
+
+أو أضفه يدوياً إلى `package.blood`:
+
+```blood
+deps: [
+    Dep {
+        name: "argmini"
+        source: .Git {
+            url: "https://github.com/ZICKOr/argmini-blood.git"
+            tag: "v0.2.0"
+        }
+    }
+]
+```
+
 ## محللان
 
 ### 1. `parse(args)` — رايات منطقية + `--key=value`
